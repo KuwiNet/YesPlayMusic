@@ -26,6 +26,12 @@ jobs:
           ref: master
           fetch-depth: 0
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 16
+          cache: 'npm'
+
       - name: Sync upstream changes
         id: sync
         shell: bash
@@ -48,6 +54,20 @@ jobs:
 
           # 本地定制 1：本仓库删除了 yarn.lock（改用 npm），合并时保持删除
           git rm -f --ignore-unmatch yarn.lock >/dev/null 2>&1 || true
+
+          # 上游改了 package.json 的依赖，本地 package-lock.json 会失配（npm ci 会直接报错），
+          # 因此只在上游动过 package.json 时按现有 overrides 重新生成 lock
+          if git diff --cached --name-only | grep -qx 'package.json'; then
+            echo "上游修改了 package.json，重新生成 package-lock.json"
+            if ! npm install --package-lock-only --legacy-peer-deps --ignore-scripts \
+                --no-audit --no-fund --lockfile-version=2 >/dev/null 2>&1; then
+              git merge --abort || true
+              echo "package-lock.json 重新生成失败，已放弃本次自动合并。"
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            git add package-lock.json
+          fi
 
           unresolved=$(git diff --name-only --diff-filter=U || true)
           if [ -n "$unresolved" ]; then
