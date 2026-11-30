@@ -3,46 +3,94 @@ name: Upstream Sync
 permissions:
   contents: write
   issues: write
-  actions: write
 
 on:
   schedule:
-    - cron: '0 * * * *' # every hour
+    - cron: '17 */6 * * *' # 每 6 小时检查一次上游
   workflow_dispatch:
 
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
 jobs:
-  sync_latest_from_upstream:
-    name: Sync latest commits from upstream repo
+  sync:
+    name: Merge upstream 1.x into master
     runs-on: ubuntu-latest
     if: ${{ github.event.repository.fork }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Clean issue notice
-        uses: actions-cool/issues-helper@v3
+      - name: Checkout fork
+        uses: actions/checkout@v4
         with:
-          actions: 'close-issues'
-          labels: '🚨 Sync Fail'
+          ref: master
+          fetch-depth: 0
 
       - name: Sync upstream changes
         id: sync
-        uses: aormsby/Fork-Sync-With-Upstream-action@v3.4
-        with:
-          upstream_sync_repo: qier222/YesPlayMusic
-          upstream_sync_branch: master
-          target_sync_branch: master
-          target_repo_token: ${{ secrets.GITHUB_TOKEN }} # automatically generated, no need to set
-          test_mode: false
+        shell: bash
+        run: |
+          set -uo pipefail
+          git config user.name 'KuwiNet'
+          git config user.email 'darnycn@gmail.com'
 
-      - name: Sync check
+          git remote add upstream https://github.com/qier222/YesPlayMusic.git 2>/dev/null \
+            || git remote set-url upstream https://github.com/qier222/YesPlayMusic.git
+          git fetch --no-tags upstream 1.x
+
+          if git merge-base --is-ancestor upstream/1.x HEAD; then
+            echo "上游 1.x 已是最新，无需同步。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git merge --no-commit --no-ff upstream/1.x || true
+
+          # 本地定制 1：本仓库删除了 yarn.lock（改用 npm），合并时保持删除
+          git rm -f --ignore-unmatch yarn.lock >/dev/null 2>&1 || true
+
+          unresolved=$(git diff --name-only --diff-filter=U || true)
+          if [ -n "$unresolved" ]; then
+            git merge --abort || true
+            echo "上游改动与本地定制存在其它冲突，已放弃本次自动合并："
+            echo "$unresolved"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          # 本地定制 2：本仓库的 GitHub Actions 工作流自行维护，不跟随上游变更
+          # （GITHUB_TOKEN 也没有修改 workflow 文件的权限）
+          if git cat-file -e origin/master:.github/workflows 2>/dev/null; then
+            git rm -r -f --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
+            git checkout origin/master -- .github/workflows
+          fi
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "上游没有可合并的新改动。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "chore: sync upstream 1.x"
+          if git push origin HEAD:master; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "已同步上游 1.x 至 $(git rev-parse --short HEAD)"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Report failure
         if: failure()
-        uses: actions-cool/issues-helper@v3
-        with:
-          actions: 'create-issue'
-          title: '🚨 同步失败 | Sync Fail'
-          labels: '🚨 Sync Fail'
-          body: |
-            Due to a change in the workflow file of the upstream repository, GitHub has automatically suspended the scheduled automatic update. You need to manually sync your fork.
-
-            由于上游仓库的 workflow 文件变更，导致 GitHub 自动暂停了本次自动更新，你需要手动 Sync Fork 一次。
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          body=$(printf '自动同步上游 1.x 失败，请手动检查并合并。\n\n运行日志：%s/%s/actions/runs/%s\n\n解决冲突或手动执行一次 Sync fork 后，可关闭本 issue。' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          gh label create 'sync-fail' --color B60205 --description '上游同步失败' --force >/dev/null 2>&1 || true
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "🚨 上游同步失败 $(date -u '+%Y-%m-%d')" \
+            --body "$body" \
+            --label 'sync-fail' >/dev/null 2>&1 || true
