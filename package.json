@@ -102,6 +102,11 @@
     "degenerator": "2.2.0",
     "electron-builder": "^23.0.0"
   },
+  "overrides": {
+    "icon-gen": "3.0.0",
+    "degenerator": "2.2.0",
+    "electron-builder": "^23.0.0"
+  },
   "eslintConfig": {
     "root": true,
     "env": {

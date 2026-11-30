@@ -113,7 +113,7 @@ git clone --recursive https://github.com/qier222/YesPlayMusic.git
 3. 安装依赖
 
 ```sh
-yarn install
+npm install
 
 ```
 
@@ -128,7 +128,7 @@ VUE_APP_NETEASE_API_URL=http://localhost:3000
 6. 编译打包
 
 ```sh
-yarn run build
+npm run build
 ```
 
 7. 将 `/dist` 目录下的文件上传到你的 Web 服务器
@@ -180,19 +180,18 @@ bash <(curl -s -L https://raw.githubusercontent.com/qier222/YesPlayMusic/main/in
 4. 由于 replit 个人版限制内存为 1G（教育版为 3G），构建过程中可能会失败，请再次运行上述命令或运行以下命令：
 
 ```sh
-cd /home/runner/${REPL_SLUG}/music && yarn install && yarn run build
+cd /home/runner/${REPL_SLUG}/music && npm install && npm run build
 ```
 
 ## 👷‍♂️ 打包客户端
 
 如果在 Release 页面没有找到适合你的设备的安装包的话，你可以根据下面的步骤来打包自己的客户端。
 
-1. 打包 Electron 需要用到 Node.js 和 Yarn。可前往 [Node.js 官网](https://nodejs.org/zh-cn/) 下载安装包。安装 Node.js
-   后可在终端里执行 `npm install -g yarn` 来安装 Yarn。
+1. 打包 Electron 需要用到 Node.js（建议 14 / 16）。可前往 [Node.js 官网](https://nodejs.org/zh-cn/) 下载安装包。本仓库使用 npm 管理依赖，无需额外安装 Yarn。
 
 2. 使用 `git clone --recursive https://github.com/qier222/YesPlayMusic.git` 克隆本仓库到本地。
 
-3. 使用 `yarn install` 安装项目依赖。
+3. 使用 `npm install` 安装项目依赖。
 
 4. 复制 `/.env.example` 文件为 `/.env` 。
 
@@ -200,10 +199,10 @@ cd /home/runner/${REPL_SLUG}/music && yarn install && yarn run build
 
 | 命令                                       | 说明                      |
 | ------------------------------------------ | ------------------------- |
-| `yarn electron:build --windows nsis:ia32`  | Windows 32 位             |
-| `yarn electron:build --windows nsis:arm64` | Windows ARM               |
-| `yarn electron:build --linux deb:armv7l`   | Debian armv7l（树莓派等） |
-| `yarn electron:build --macos dir:arm64`    | macOS ARM                 |
+| `npm run electron:build -- --windows nsis:ia32`  | Windows 32 位             |
+| `npm run electron:build -- --windows nsis:arm64` | Windows ARM               |
+| `npm run electron:build -- --linux deb:armv7l`   | Debian armv7l（树莓派等） |
+| `npm run electron:build -- --macos dir:arm64`    | macOS ARM                 |
 
 ## :computer: 配置开发环境
 
@@ -213,23 +212,23 @@ cd /home/runner/${REPL_SLUG}/music && yarn install && yarn run build
 
 ```shell
 # 安装依赖
-yarn install
+npm install
 
 # 创建本地环境变量
 cp .env.example .env
 
 # 运行（网页端）
-yarn serve
+npm run serve
 
 # 运行（electron）
-yarn electron:serve
+npm run electron:serve
 ```
 
 本地运行 NeteaseCloudMusicApi，或者将 API [部署至 Vercel](#%EF%B8%8F-部署至-vercel)
 
 ```shell
 # 运行 API （默认 3000 端口）
-yarn netease_api:run
+npm run netease_api:run
 ```
 
 ## ☑️ Todo

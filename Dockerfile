@@ -3,14 +3,13 @@ ENV VUE_APP_NETEASE_API_URL=/api
 WORKDIR /app
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.tuna.tsinghua.edu.cn/g' /etc/apk/repositories &&\
 	apk add --no-cache python3 make g++ git
-COPY package.json yarn.lock ./
-RUN yarn config set electron_mirror https://npmmirror.com/mirrors/electron/ && \
-    yarn config set registry https://registry.npmmirror.com && \
-    sed -i 's/registry.yarnpkg.com/registry.npmmirror.com/g' yarn.lock && \
-    sed -i 's/registry.npmjs.org/registry.npmmirror.com/g' yarn.lock && \
-    yarn install
+COPY package.json package-lock.json .npmrc ./
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm config set electron_mirror https://npmmirror.com/mirrors/electron/ && \
+    sed -i 's/registry.npmjs.org/registry.npmmirror.com/g' package-lock.json && \
+    npm ci --omit=optional --no-audit --no-fund
 COPY . .
-RUN yarn build
+RUN npm run build
 
 FROM nginx:1.20.2-alpine AS app
 
