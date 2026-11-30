@@ -1,7 +1,9 @@
 name: Release
 
 env:
-  NPM_INSTALL_NOPT: npm i --no-save --omit=optional --no-audit --no-fund
+  # 安装跨平台的 UNM 原生二进制时需要 --force：npm 默认会因平台不匹配直接报 EBADPLATFORM
+  # （对应 yarn 的 --ignore-platform --ignore-optional）
+  NPM_INSTALL_NOPT: npm i --no-save --force --no-audit --no-fund
 
 on:
   push:
