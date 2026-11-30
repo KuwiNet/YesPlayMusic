@@ -60,7 +60,7 @@ jobs:
 
           # 本地定制 2：本仓库的 GitHub Actions 工作流自行维护，不跟随上游变更
           # （GITHUB_TOKEN 也没有修改 workflow 文件的权限）
-          if git cat-file -e origin/master:.github/workflows 2>/dev/null; then
+          if [ -n "$(git ls-tree -r --name-only origin/master -- .github/workflows)" ]; then
             git rm -r -f --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
             git checkout origin/master -- .github/workflows
           fi
