@@ -7,7 +7,7 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm config set registry https://registry.npmmirror.com && \
     npm config set electron_mirror https://npmmirror.com/mirrors/electron/ && \
     sed -i 's/registry.npmjs.org/registry.npmmirror.com/g' package-lock.json && \
-    npm ci --omit=optional --no-audit --no-fund
+    npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
