@@ -58,6 +58,39 @@
       </div>
       <div class="item">
         <div class="left">
+          <div class="title"> {{ $t('settings.themeColor.text') }} </div>
+        </div>
+        <div class="right">
+          <select v-model="themeColor">
+            <option value="default">
+              {{ $t('settings.themeColor.default') }}
+            </option>
+            <option value="sunset">
+              {{ $t('settings.themeColor.sunset') }}
+            </option>
+            <option value="ocean">
+              {{ $t('settings.themeColor.ocean') }}
+            </option>
+            <option value="forest">
+              {{ $t('settings.themeColor.forest') }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div v-if="isElectron" class="item">
+        <div class="left">
+          <div class="title"> {{ $t('settings.trayIcon.text') }} </div>
+        </div>
+        <div class="right">
+          <select v-model="trayIconTheme">
+            <option value="auto">{{ $t('settings.trayIcon.auto') }}</option>
+            <option value="light">{{ $t('settings.trayIcon.light') }}</option>
+            <option value="dark">{{ $t('settings.trayIcon.dark') }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="item">
+        <div class="left">
           <div class="title">
             {{ $t('settings.MusicGenrePreference.text') }}
           </div>
@@ -124,7 +157,7 @@
         </div>
       </div>
 
-      <h3 v-if="isElectron">缓存</h3>
+      <h3 v-if="isElectron">{{ $t('settings.cache') }}</h3>
       <div v-if="isElectron" class="item">
         <div class="left">
           <div class="title">
@@ -778,7 +811,11 @@
 import { mapState, mapActions } from 'vuex';
 import { isLooseLoggedIn, doLogout } from '@/utils/auth';
 import { auth as lastfmAuth } from '@/api/lastfm';
-import { changeAppearance, bytesToSize } from '@/utils/common';
+import {
+  changeAppearance,
+  changeThemeColor,
+  bytesToSize,
+} from '@/utils/common';
 import { countDBSize, clearDB } from '@/utils/db';
 import pkg from '../../package.json';
 
@@ -905,6 +942,43 @@ export default {
           value,
         });
         changeAppearance(value);
+        const resolvedAppearance =
+          value === 'auto'
+            ? document.body?.getAttribute('data-theme') || 'light'
+            : value;
+        changeThemeColor(this.themeColor, resolvedAppearance);
+      },
+    },
+    themeColor: {
+      get() {
+        if (this.settings.themeColor === undefined) return 'default';
+        return this.settings.themeColor;
+      },
+      set(value) {
+        this.$store.commit('updateSettings', {
+          key: 'themeColor',
+          value,
+        });
+        const resolvedAppearance =
+          this.settings.appearance === 'auto'
+            ? document.body?.getAttribute('data-theme') || 'light'
+            : this.settings.appearance;
+        changeThemeColor(value, resolvedAppearance);
+      },
+    },
+    trayIconTheme: {
+      get() {
+        if (this.settings.trayIconTheme === undefined) return 'auto';
+        return this.settings.trayIconTheme;
+      },
+      set(value) {
+        this.$store.commit('updateSettings', {
+          key: 'trayIconTheme',
+          value,
+        });
+        if (this.isElectron) {
+          ipcRenderer.send('updateTrayIcon', value);
+        }
       },
     },
     musicQuality: {
@@ -1755,7 +1829,7 @@ input[type='number'] {
   border-radius: 6px;
 }
 .toggle input:checked + label:before {
-  background: var(--color-primary);
+  background: var(--color-primary-gradient);
   -webkit-transition: width 0.2s cubic-bezier(0, 0, 0, 0.1);
   transition: width 0.2s cubic-bezier(0, 0, 0, 0.1);
 }
